@@ -2,17 +2,21 @@ package com.belajar_restful_api.controllers;
 
 import com.belajar_restful_api.models.Employee;
 import com.belajar_restful_api.services.EmployeeService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import io.jsonwebtoken.Claims;
 import com.belajar_restful_api.dto.Response;
 import com.belajar_restful_api.config.JwtService;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -61,7 +65,7 @@ public class EmployeeController {
 
     @PostMapping(path = "addEmployee")
 //    @PreAuthorize("hasRole('POST')")
-    public ResponseEntity<?> addEmployee(@RequestBody Employee employee) {
+    public ResponseEntity<?> addEmployee(@Valid @RequestBody Employee employee) {
         try {
             Response response = this.employeeService.addEmployee(employee);
 
@@ -106,6 +110,35 @@ public class EmployeeController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(e.getMessage());
         }
+    }
+
+    // ⭐ TAMBAHKAN INI: Handler untuk error validasi
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidationExceptions(
+            MethodArgumentNotValidException ex) {  // ← ex berisi data error
+
+        // 1. Buat Map kosong untuk menyimpan error
+        Map<String, String> errors = new HashMap<>();
+        // errors = {} (masih kosong)
+
+        // 2. Ambil semua error dari exception
+        ex.getBindingResult().getAllErrors().forEach((error) -> {
+            // 3. Untuk setiap error, ambil field name dan message
+            String fieldName = ((FieldError) error).getField();
+            // Contoh: "employeeName"
+
+            String errorMessage = error.getDefaultMessage();
+            // Contoh: "Nama karyawan hanya boleh mengandung huruf dan spasi (tidak boleh angka)"
+
+            // 4. Masukkan ke Map
+            errors.put(fieldName, errorMessage);
+            // errors = {"employeeName": "Nama karyawan hanya boleh mengandung huruf dan spasi..."}
+        });
+
+        // 5. Kembalikan response dengan HTTP 400 dan body errors
+        return ResponseEntity
+                .status(400)  // HTTP 400
+                .body(errors);                   // Body: {"employeeName": "pesan error..."}
     }
 }
 

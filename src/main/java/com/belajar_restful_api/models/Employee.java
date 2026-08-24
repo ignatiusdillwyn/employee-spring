@@ -1,6 +1,8 @@
 package com.belajar_restful_api.models;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
 
@@ -20,6 +22,8 @@ public class Employee {
 
 
     @Column(name = "employee_name", length = 45, nullable = false)
+    @NotBlank(message = "Nama karyawan tidak boleh kosong")
+    @Pattern(regexp = "^[a-zA-Z\\s]+$", message = "Nama karyawan hanya boleh mengandung huruf dan spasi (tidak boleh angka)")
     private String employeeName;
 
 
